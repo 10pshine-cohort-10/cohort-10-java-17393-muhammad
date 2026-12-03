@@ -5,6 +5,8 @@ function App() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let ignore = false;
+
     fetch('/api/health')
       .then((response) => {
         if (!response.ok) {
@@ -12,8 +14,22 @@ function App() {
         }
         return response.json();
       })
-      .then(setHealth)
-      .catch((err) => setError(err.message));
+      .then((data) => {
+        if (!ignore) {
+          setHealth(data);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message);
+          setHealth(null);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   return (

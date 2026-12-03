@@ -24,11 +24,16 @@ Cohort 10 - JAVA Fullstack (Java + ReactJS) assignment for Muhammad Talha.
    spring.datasource.password=<db password>
    ```
 
-3. From `Backend/`, run `mvnw.cmd spring-boot:run`. The API runs on http://localhost:8080.
+3. From `Backend/`, start the application:
+
+   - Linux/macOS: `./mvnw spring-boot:run`
+   - Windows (CMD or PowerShell): `.\mvnw.cmd spring-boot:run`
+
+   The API runs on http://localhost:8080 by default.
 
 ### Frontend
 
-From `Frontend/`, run `npm install` then `npm run dev`. The app runs on http://localhost:5173 and proxies `/api` requests to the backend.
+From `Frontend/`, run `npm install` then `npm run dev`. Open the URL printed by Vite in the terminal (http://localhost:5173 by default; Vite picks another port if that one is busy). The app proxies `/api` requests to the backend.
 
 ### Health check
 
