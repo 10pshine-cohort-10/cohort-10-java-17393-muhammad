@@ -1,5 +1,7 @@
 package com.tenpearls.contactmanagement.dto;
 
+import java.util.Locale;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -17,4 +19,14 @@ public record RegisterRequest(
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters")
         String password) {
+
+    public RegisterRequest {
+        // Normalize before validation runs, so " Alice@Example.com " is trimmed and lowercased first
+        if (email != null) {
+            email = email.trim().toLowerCase(Locale.ROOT);
+        }
+        if (phone != null) {
+            phone = phone.trim();
+        }
+    }
 }

@@ -56,7 +56,11 @@ public class GlobalExceptionHandler {
         if (ex instanceof org.springframework.web.ErrorResponse springError) {
             HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
             log.warn("Request failed with status {}: {}", status.value(), ex.getMessage());
-            return build(status, status.getReasonPhrase(), Map.of());
+            ErrorResponse body = new ErrorResponse(
+                    Instant.now(), status.value(), status.getReasonPhrase(),
+                    status.getReasonPhrase(), Map.of());
+            // Keep headers Spring provides, such as Allow on a 405 response
+            return ResponseEntity.status(status).headers(springError.getHeaders()).body(body);
         }
         log.error("Unexpected error", ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", Map.of());

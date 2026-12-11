@@ -1,5 +1,6 @@
 package com.tenpearls.contactmanagement.service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -26,6 +27,11 @@ public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
+    // BCrypt only uses the first 72 bytes of a password, and the encoder rejects longer input
+    private static final int BCRYPT_MAX_BYTES = 72;
+    private static final String PASSWORD_TOO_LONG =
+            "Password is too long: it must be at most 72 bytes (non-English characters use more than one byte)";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -44,6 +50,9 @@ public class AuthService {
 
         if (email == null && phone == null) {
             throw new InvalidRequestException("Provide an email or a phone number");
+        }
+        if (exceedsBcryptLimit(request.password())) {
+            throw new InvalidRequestException(PASSWORD_TOO_LONG);
         }
         if (email != null && userRepository.existsByEmail(email)) {
             throw new DuplicateResourceException("An account with this email already exists");
@@ -67,6 +76,12 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
+        if (exceedsBcryptLimit(request.password())) {
+            // Such a password can never match a stored hash
+            log.warn("Failed login attempt");
+            throw new InvalidCredentialsException("Invalid email/phone or password");
+        }
+
         String identifier = request.identifier().trim();
         Optional<User> found = identifier.contains("@")
                 ? userRepository.findByEmail(identifier.toLowerCase(Locale.ROOT))
@@ -88,8 +103,12 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidCredentialsException("User no longer exists"));
 
-        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+        if (exceedsBcryptLimit(request.currentPassword())
+                || !passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new InvalidRequestException("Current password is incorrect");
+        }
+        if (exceedsBcryptLimit(request.newPassword())) {
+            throw new InvalidRequestException(PASSWORD_TOO_LONG);
         }
         if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
             throw new InvalidRequestException("New password must be different from the current password");
@@ -105,6 +124,10 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidCredentialsException("User no longer exists"));
         return new UserResponse(user.getId(), user.getEmail(), user.getPhone(), user.getCreatedAt());
+    }
+
+    private boolean exceedsBcryptLimit(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES;
     }
 
     private String normalizeEmail(String email) {
