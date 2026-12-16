@@ -43,6 +43,8 @@ From `Frontend/`, run `npm install` then `npm run dev`. Open the URL printed by 
 
 All endpoints except `/api/health`, `/api/auth/register` and `/api/auth/login` require the header `Authorization: Bearer <token>`.
 
+### Authentication
+
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/health` | Service status |
@@ -50,5 +52,35 @@ All endpoints except `/api/health`, `/api/auth/register` and `/api/auth/login` r
 | POST | `/api/auth/login` | Log in with `identifier` (email or phone) and `password`. Returns a token |
 | POST | `/api/auth/change-password` | Change the password of the logged-in user |
 | GET | `/api/auth/me` | Details of the logged-in user |
+
+### Contacts
+
+Each user can only see and change their own contacts. Requesting a contact that belongs to someone else returns `404`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/contacts?search=&page=0&size=10` | Paginated list sorted by last name, then first name. `search` matches first name, last name, or full name (case-insensitive). `size` is 1-100 |
+| GET | `/api/contacts/{id}` | Details of one contact |
+| POST | `/api/contacts` | Create a contact. Returns `201` with a `Location` header |
+| PUT | `/api/contacts/{id}` | Replace a contact, including its emails and phone numbers |
+| DELETE | `/api/contacts/{id}` | Delete a contact. Returns `204` |
+
+Contact body:
+
+```json
+{
+  "firstName": "Ali",
+  "lastName": "Khan",
+  "title": "Engineer",
+  "emails": [{ "address": "ali@example.com", "label": "WORK" }],
+  "phones": [{ "number": "+923001234567", "label": "PERSONAL" }]
+}
+```
+
+- `firstName` and `lastName` are required; `title` is optional
+- Email labels: `WORK`, `PERSONAL`, `OTHER`. Phone labels: `WORK`, `HOME`, `PERSONAL`, `OTHER`
+- At most 10 emails and 10 phone numbers per contact
+
+### Errors
 
 Errors are returned as JSON with `timestamp`, `status`, `error`, `message` and `fieldErrors`.
