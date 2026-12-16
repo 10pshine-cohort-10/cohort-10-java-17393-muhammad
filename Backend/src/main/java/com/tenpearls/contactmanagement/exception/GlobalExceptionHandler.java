@@ -24,13 +24,17 @@ public class GlobalExceptionHandler {
         Map<String, String> fieldErrors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        // Only field names and our fixed validation messages are logged, never the submitted values
         log.warn("Validation failed: {}", fieldErrors);
         return build(HttpStatus.BAD_REQUEST, "Validation failed", fieldErrors);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        log.warn("Malformed request body: {}", ex.getMessage());
+        // The parser's message can contain the rejected value (for example an email or phone
+        // number sent where an enum is expected), so only the exception types are logged
+        log.warn("Malformed request body ({}: {})",
+                ex.getClass().getSimpleName(), ex.getMostSpecificCause().getClass().getSimpleName());
         return build(HttpStatus.BAD_REQUEST, "Malformed or missing request body", Map.of());
     }
 
@@ -68,7 +72,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
         if (ex instanceof org.springframework.web.ErrorResponse springError) {
             HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
-            log.warn("Request failed with status {}: {}", status.value(), ex.getMessage());
+            log.warn("Request failed with status {} ({})", status.value(), ex.getClass().getSimpleName());
             ErrorResponse body = new ErrorResponse(
                     Instant.now(), status.value(), status.getReasonPhrase(),
                     status.getReasonPhrase(), Map.of());

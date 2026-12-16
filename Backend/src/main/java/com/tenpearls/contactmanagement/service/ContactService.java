@@ -48,6 +48,10 @@ public class ContactService {
         if (size < 1 || size > MAX_PAGE_SIZE) {
             throw new InvalidRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
         }
+        // Spring Data cannot handle row offsets above Integer.MAX_VALUE
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new InvalidRequestException("Page is out of range");
+        }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("lastName", "firstName", "id"));
         String term = search == null ? "" : search.trim();
@@ -85,21 +89,23 @@ public class ContactService {
 
     @Transactional
     public ContactResponse update(Long ownerId, Long contactId, ContactRequest request) {
-        Contact contact = findOwned(ownerId, contactId);
+        // The row lock is held until the transaction ends, so concurrent updates run one after another
+        Contact contact = findOwnedForUpdate(ownerId, contactId);
 
         contact.updateDetails(request.firstName(), request.lastName(), request.title());
         contact.clearEmails();
         contact.clearPhones();
         applyChildren(contact, request);
 
-        Contact saved = contactRepository.save(contact);
+        // Flush first so the lifecycle callbacks have run and the response shows the stored timestamps
+        Contact saved = contactRepository.saveAndFlush(contact);
         log.info("Contact updated: id={}, ownerId={}", saved.getId(), ownerId);
         return toResponse(saved);
     }
 
     @Transactional
     public void delete(Long ownerId, Long contactId) {
-        Contact contact = findOwned(ownerId, contactId);
+        Contact contact = findOwnedForUpdate(ownerId, contactId);
         contactRepository.delete(contact);
         log.info("Contact deleted: id={}, ownerId={}", contactId, ownerId);
     }
@@ -110,6 +116,11 @@ public class ContactService {
      */
     private Contact findOwned(Long ownerId, Long contactId) {
         return contactRepository.findByIdAndOwnerId(contactId, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contact not found"));
+    }
+
+    private Contact findOwnedForUpdate(Long ownerId, Long contactId) {
+        return contactRepository.findByIdAndOwnerIdForUpdate(contactId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contact not found"));
     }
 
