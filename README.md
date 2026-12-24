@@ -71,7 +71,7 @@ What is covered:
 - `AuthService`: registration (email or phone, normalization, duplicates, password length limit), login, change password
 - `ContactService`: pagination limits, search escaping, create, update, delete, and the per-user ownership rule
 - `JwtService`: token contents, lifetime and signature
-- `GlobalExceptionHandler`: every error mapping, and that submitted values are not written to the logs
+- `GlobalExceptionHandler`: every error mapping, and that the content of a malformed request body is not written to the logs
 - `AuthController` and `ContactController`: request validation, status codes and JSON error bodies, using MockMvc
 
 ## API
