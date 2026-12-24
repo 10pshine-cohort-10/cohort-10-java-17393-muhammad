@@ -44,12 +44,20 @@ From `Frontend/`, run `npm install` then `npm run dev`. Open the URL printed by 
 Logging uses SLF4J with Logback, configured in `Backend/src/main/resources/logback-spring.xml`.
 
 - Output goes to the console and to `Backend/logs/contact-management.log`
-- The log file rolls daily and when it reaches 10 MB. Rolled files are compressed, kept for 14 days, and capped at 200 MB in total
+- The log file rolls daily and when it reaches 10 MB. Rolled files are compressed, kept for 14 days, and capped at 200 MB in total. Logback's rolling policy deletes old files on its own, so do not remove rolled files by hand while the application is running. If the rolling policy is ever changed or removed, existing archives need manual cleanup
 - Set the `LOG_DIR` environment variable to write the logs somewhere else
 - Application code logs at `INFO`; Hibernate and Spring Security are reduced to `WARN`
-- Log entries contain ids and fixed messages only. Passwords, tokens and submitted values (emails, phone numbers, malformed request content) are never logged
 
-The `logs/` folder is gitignored.
+### What is and is not logged
+
+- Validation failures log field names and fixed messages, not the submitted values
+- Malformed request bodies log only exception class names, because the parser's message can contain the rejected value
+- Authentication events log fixed messages (for example "Failed login attempt"), and successful operations log user and contact ids. The application code never logs passwords or tokens
+- **Unexpected server errors (HTTP 500) are the exception:** the full exception, including its message and stack trace, is logged so that the problem can be diagnosed. These messages come from libraries and are not sanitized, so depending on the error they could contain data that was being processed when it happened
+
+### Protecting the log files
+
+Treat the log files as sensitive operational data. Restrict read access to the operators and the service account, keep the `logs/` folder out of Git (it is gitignored), and do not forward the logs to shared collectors without access controls. Retention is limited to 14 days by the rolling policy above.
 
 ## Tests
 
