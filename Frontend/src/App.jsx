@@ -1,49 +1,18 @@
-import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './auth/ProtectedRoute.jsx';
+import ContactsPage from './pages/ContactsPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 
-function App() {
-  const [health, setHealth] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let ignore = false;
-
-    fetch('/api/health')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((data) => {
-        if (!ignore) {
-          setHealth(data);
-          setError(null);
-        }
-      })
-      .catch((err) => {
-        if (!ignore) {
-          setError(err.message);
-          setHealth(null);
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
+export default function App() {
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem' }}>
-      <h1>Contact Management System</h1>
-      {error && <p>Backend not reachable: {error}</p>}
-      {health && (
-        <p>
-          Backend status: <strong>{health.status}</strong> ({health.service})
-        </p>
-      )}
-      {!health && !error && <p>Checking backend...</p>}
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/contacts" element={<ContactsPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/contacts" replace />} />
+    </Routes>
   );
 }
-
-export default App;
