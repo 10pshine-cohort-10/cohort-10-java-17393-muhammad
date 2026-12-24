@@ -4,7 +4,7 @@ Cohort 10 - JAVA Fullstack (Java + ReactJS) assignment for Muhammad Talha.
 
 ## Tech stack
 
-- Backend: Java 21, Spring Boot, Spring Data JPA, Spring Security (JWT), SQL Server
+- Backend: Java 21, Spring Boot, Spring Data JPA, Spring Security (JWT), SQL Server, SLF4J/Logback, JUnit 5, Mockito
 - Frontend: React, Vite
 
 ## Project structure
@@ -38,6 +38,33 @@ Cohort 10 - JAVA Fullstack (Java + ReactJS) assignment for Muhammad Talha.
 ### Frontend
 
 From `Frontend/`, run `npm install` then `npm run dev`. Open the URL printed by Vite in the terminal (http://localhost:5173 by default; Vite picks another port if that one is busy). The app proxies `/api` requests to the backend.
+
+## Logging
+
+Logging uses SLF4J with Logback, configured in `Backend/src/main/resources/logback-spring.xml`.
+
+- Output goes to the console and to `Backend/logs/contact-management.log`
+- The log file rolls daily and when it reaches 10 MB. Rolled files are compressed, kept for 14 days, and capped at 200 MB in total
+- Set the `LOG_DIR` environment variable to write the logs somewhere else
+- Application code logs at `INFO`; Hibernate and Spring Security are reduced to `WARN`
+- Log entries contain ids and fixed messages only. Passwords, tokens and submitted values (emails, phone numbers, malformed request content) are never logged
+
+The `logs/` folder is gitignored.
+
+## Tests
+
+The tests are unit tests (JUnit 5 and Mockito). They need no database and no JWT secret. From `Backend/`:
+
+- Linux/macOS: `./mvnw test`
+- Windows (CMD or PowerShell): `.\mvnw.cmd test`
+
+What is covered:
+
+- `AuthService`: registration (email or phone, normalization, duplicates, password length limit), login, change password
+- `ContactService`: pagination limits, search escaping, create, update, delete, and the per-user ownership rule
+- `JwtService`: token contents, lifetime and signature
+- `GlobalExceptionHandler`: every error mapping, and that submitted values are not written to the logs
+- `AuthController` and `ContactController`: request validation, status codes and JSON error bodies, using MockMvc
 
 ## API
 
