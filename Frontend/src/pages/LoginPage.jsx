@@ -5,10 +5,17 @@ import AuthLayout from '../components/AuthLayout.jsx';
 import { LockIcon, UserIcon } from '../components/icons.jsx';
 import TextField from '../components/TextField.jsx';
 
+/** Emails are sent as typed; phone numbers lose spaces and hyphens, exactly as in registration. */
+function normalizeIdentifier(value) {
+  const trimmed = value.trim();
+  return trimmed.includes('@') ? trimmed : trimmed.replace(/[\s-]/g, '');
+}
+
 export default function LoginPage() {
   const { isAuthenticated, login } = useAuth();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || '/contacts';
+  const from = location.state?.from;
+  const redirectTo = from ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/contacts';
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +45,7 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(identifier.trim(), password);
+      await login(normalizeIdentifier(identifier), password);
       // On success the page redirects automatically
     } catch (err) {
       const serverFieldErrors = err.fieldErrors || {};

@@ -591,3 +591,16 @@ a:hover {
     display: none;
   }
 }
+
+.alert-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.alert-inline .btn-ghost {
+  flex: none;
+  height: 34px;
+}

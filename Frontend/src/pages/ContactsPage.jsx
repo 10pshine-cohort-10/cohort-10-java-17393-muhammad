@@ -6,6 +6,8 @@ import { LogoutIcon, UsersIcon } from '../components/icons.jsx';
 export default function ContactsPage() {
   const { logout } = useAuth();
   const [user, setUser] = useState(null);
+  const [profileError, setProfileError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -15,13 +17,21 @@ export default function ContactsPage() {
           setUser(data);
         }
       })
-      .catch(() => {
-        // An expired token is handled centrally and ends the session
+      .catch((err) => {
+        // A 401 ends the session centrally; every other failure is shown with a retry option
+        if (!ignore && err.status !== 401) {
+          setProfileError(err.message);
+        }
       });
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloadKey]);
+
+  function retryProfile() {
+    setProfileError('');
+    setReloadKey((key) => key + 1);
+  }
 
   const label = user ? user.email || user.phone || '' : '';
   const initial = label ? label[0].toUpperCase() : '?';
@@ -50,6 +60,15 @@ export default function ContactsPage() {
       </header>
 
       <main className="page">
+        {profileError && (
+          <div className="alert alert-inline" role="alert">
+            <span>Could not load your profile: {profileError}</span>
+            <button type="button" className="btn btn-ghost" onClick={retryProfile}>
+              Try again
+            </button>
+          </div>
+        )}
+
         <h1 className="page-title">Your contacts</h1>
         <p className="page-subtitle">Everyone you know, in one place.</p>
 
