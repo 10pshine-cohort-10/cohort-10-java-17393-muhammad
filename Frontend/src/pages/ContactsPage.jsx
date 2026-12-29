@@ -1,84 +1,161 @@
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../api/client.js';
-import { useAuth } from '../auth/AuthContext.jsx';
-import { LogoutIcon, UsersIcon } from '../components/icons.jsx';
+import { listContacts } from '../api/contacts.js';
+import AppHeader from '../components/AppHeader.jsx';
+import ContactCard from '../components/ContactCard.jsx';
+import ContactSkeleton from '../components/ContactSkeleton.jsx';
+import { SearchIcon, UsersIcon, XIcon } from '../components/icons.jsx';
+import Pagination from '../components/Pagination.jsx';
+import useDebouncedValue from '../hooks/useDebouncedValue.js';
+
+const PAGE_SIZES = [10, 20, 50];
 
 export default function ContactsPage() {
-  const { logout } = useAuth();
-  const [user, setUser] = useState(null);
-  const [profileError, setProfileError] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const search = useDebouncedValue(searchText.trim(), 300);
+  const [size, setSize] = useState(PAGE_SIZES[0]);
+  // The page belongs to the search it was chosen for, so changing the search starts again at page 1
+  const [pagination, setPagination] = useState({ search: '', page: 0 });
+  const page = pagination.search === search ? pagination.page : 0;
+
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  function setPage(nextPage) {
+    setPagination({ search, page: nextPage });
+  }
 
   useEffect(() => {
     let ignore = false;
-    apiRequest('/api/auth/me')
+    setLoading(true);
+    setError('');
+
+    listContacts({ search, page, size })
       .then((data) => {
-        if (!ignore) {
-          setUser(data);
+        if (ignore) {
+          return;
         }
+        if (data.content.length === 0 && data.page > 0 && data.totalPages > 0) {
+          // This page no longer exists (for example after deleting its last contact)
+          setPagination({ search, page: data.totalPages - 1 });
+          return;
+        }
+        setResult(data);
+        setLoading(false);
       })
       .catch((err) => {
-        // A 401 ends the session centrally; every other failure is shown with a retry option
-        if (!ignore && err.status !== 401) {
-          setProfileError(err.message);
+        if (ignore || err.status === 401) {
+          return; // a 401 ends the session centrally
         }
+        setError(err.message);
+        setLoading(false);
       });
+
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [search, page, size, reloadKey]);
 
-  function retryProfile() {
-    setProfileError('');
-    setReloadKey((key) => key + 1);
+  const contacts = result ? result.content : [];
+  const searching = search !== '';
+  const firstLoad = loading && !result;
+
+  let subtitle = 'Everyone you know, in one place.';
+  if (result) {
+    const count = result.totalElements;
+    subtitle = `${count} ${count === 1 ? 'contact' : 'contacts'}${searching ? ' found' : ''}`;
   }
-
-  const label = user ? user.email || user.phone || '' : '';
-  const initial = label ? label[0].toUpperCase() : '?';
 
   return (
     <>
-      <header className="app-header">
-        <div className="logo">
-          <span className="logo-mark logo-mark--solid">
-            <UsersIcon size={22} />
-          </span>
-          <span>Contact Manager</span>
-        </div>
-
-        <div className="header-user">
-          {user && (
-            <div className="user-chip">
-              <span className="avatar">{initial}</span>
-              <span className="user-chip-label">{label}</span>
-            </div>
-          )}
-          <button type="button" className="btn btn-ghost" onClick={logout}>
-            <LogoutIcon size={16} /> Sign out
-          </button>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="page">
-        {profileError && (
+        <div className="page-heading">
+          <div>
+            <h1 className="page-title">Your contacts</h1>
+            <p className="page-subtitle">{subtitle}</p>
+          </div>
+        </div>
+
+        <div className="toolbar">
+          <div className="search-box">
+            <span className="search-icon">
+              <SearchIcon size={18} />
+            </span>
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search by first name, last name or full name"
+              aria-label="Search contacts"
+              maxLength={100}
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            {searchText && (
+              <button type="button" className="search-clear" onClick={() => setSearchText('')} aria-label="Clear search">
+                <XIcon size={16} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && (
           <div className="alert alert-inline" role="alert">
-            <span>Could not load your profile: {profileError}</span>
-            <button type="button" className="btn btn-ghost" onClick={retryProfile}>
+            <span>{error}</span>
+            <button type="button" className="btn btn-ghost" onClick={() => setReloadKey((key) => key + 1)}>
               Try again
             </button>
           </div>
         )}
 
-        <h1 className="page-title">Your contacts</h1>
-        <p className="page-subtitle">Everyone you know, in one place.</p>
+        {firstLoad && <ContactSkeleton count={6} />}
 
-        <section className="empty-state">
-          <div className="empty-icon">
-            <UsersIcon size={34} />
-          </div>
-          <h2>Your contact list will appear here</h2>
-          <p>Searching, adding, editing and deleting contacts arrives in the next update.</p>
-        </section>
+        {result && contacts.length > 0 && (
+          <>
+            <div className={`contact-grid${loading ? ' is-refreshing' : ''}`} aria-busy={loading}>
+              {contacts.map((contact) => (
+                <ContactCard key={contact.id} contact={contact} />
+              ))}
+            </div>
+            <Pagination
+              page={result.page}
+              size={result.size}
+              totalPages={result.totalPages}
+              totalElements={result.totalElements}
+              pageSizes={PAGE_SIZES}
+              disabled={loading}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(0);
+              }}
+            />
+          </>
+        )}
+
+        {result && contacts.length === 0 && (
+          <section className="empty-state">
+            <div className="empty-icon">
+              {searching ? <SearchIcon size={34} /> : <UsersIcon size={34} />}
+            </div>
+            {searching ? (
+              <>
+                <h2>No results for &ldquo;{search}&rdquo;</h2>
+                <p>Check the spelling, or try a different name.</p>
+                <button type="button" className="btn btn-ghost empty-action" onClick={() => setSearchText('')}>
+                  Clear search
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>No contacts yet</h2>
+                <p>The contacts you add will show up here.</p>
+              </>
+            )}
+          </section>
+        )}
       </main>
     </>
   );
