@@ -5,7 +5,7 @@ Cohort 10 - JAVA Fullstack (Java + ReactJS) assignment for Muhammad Talha.
 ## Tech stack
 
 - Backend: Java 21, Spring Boot, Spring Data JPA, Spring Security (JWT), SQL Server, SLF4J/Logback, JUnit 5, Mockito
-- Frontend: React, Vite
+- Frontend: React 19, React Router, Vite
 
 ## Project structure
 
@@ -73,6 +73,32 @@ What is covered:
 - `JwtService`: token contents, lifetime and signature
 - `GlobalExceptionHandler`: every error mapping, and that the content of a malformed request body is not written to the logs
 - `AuthController` and `ContactController`: request validation, status codes and JSON error bodies, using MockMvc
+
+## Frontend
+
+The React app (built with Vite) lives in `Frontend/`. Start the backend first, because the app talks to it through the `/api` proxy.
+
+### Screens and routes
+
+| Route | Screen | Access |
+|---|---|---|
+| `/login` | Sign in with email or phone and password | Public |
+| `/register` | Create an account with an email, a phone number, or both | Public |
+| `/contacts` | Contacts (a placeholder until the contacts screen is added) | Signed-in users only |
+
+Any other URL redirects to `/contacts`. Signed-out users are sent to `/login` and returned to the page they asked for after signing in.
+
+### Session handling
+
+- After login or registration the backend returns a JWT. The app keeps it in `sessionStorage` and sends it as a `Bearer` token with every API request
+- The session survives a page refresh and ends when the tab is closed or the user signs out
+- An expired token is ignored at startup, and a `401` response to an authenticated request ends the session
+- Forms validate input on the client for quick feedback. The backend remains the source of truth, and its field errors are shown next to the matching inputs
+
+### Security notes
+
+- `sessionStorage` can be read by scripts running on the page, so an XSS vulnerability would expose the token. User data is rendered through React, which escapes it, and the app does not use `dangerouslySetInnerHTML`
+- Keeping the token in an HttpOnly cookie would remove that exposure, but it needs CSRF protection and backend changes, so it is not part of this version
 
 ## API
 
