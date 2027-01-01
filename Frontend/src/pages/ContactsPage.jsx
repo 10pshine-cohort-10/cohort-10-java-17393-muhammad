@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { listContacts } from '../api/contacts.js';
 import AppHeader from '../components/AppHeader.jsx';
 import ContactCard from '../components/ContactCard.jsx';
+import ContactDetailModal from '../components/ContactDetailModal.jsx';
 import ContactFormModal from '../components/ContactFormModal.jsx';
 import ContactSkeleton from '../components/ContactSkeleton.jsx';
+import DeleteContactModal from '../components/DeleteContactModal.jsx';
 import { PlusIcon, SearchIcon, UsersIcon, XIcon } from '../components/icons.jsx';
 import Pagination from '../components/Pagination.jsx';
 import Toast from '../components/Toast.jsx';
 import useDebouncedValue from '../hooks/useDebouncedValue.js';
+import { fullName } from '../utils/contacts.js';
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -24,8 +27,9 @@ export default function ContactsPage() {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
-  // null when closed; { contact: null } for a new contact; { contact } for editing
-  const [formModal, setFormModal] = useState(null);
+  // null when closed, otherwise { type: 'form' | 'detail' | 'delete', contact }
+  // (contact is null for a new contact)
+  const [dialog, setDialog] = useState(null);
   const [toast, setToast] = useState(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
@@ -33,13 +37,23 @@ export default function ContactsPage() {
     setPagination({ search, page: nextPage });
   }
 
+  function showToast(message) {
+    setToast({ id: Date.now(), message });
+  }
+
   function handleSaved(saved, action) {
-    setFormModal(null);
-    setToast({ id: Date.now(), message: `${saved.firstName} ${saved.lastName} was ${action}.` });
+    setDialog(null);
+    showToast(`${fullName(saved)} was ${action}.`);
     if (action === 'created') {
       // Show the whole list so the new contact is not hidden by an active search
       setSearchText('');
     }
+    setReloadKey((key) => key + 1);
+  }
+
+  function handleDeleted(contact) {
+    setDialog(null);
+    showToast(`${fullName(contact)} was deleted.`);
     setReloadKey((key) => key + 1);
   }
 
@@ -94,7 +108,11 @@ export default function ContactsPage() {
             <h1 className="page-title">Your contacts</h1>
             <p className="page-subtitle">{subtitle}</p>
           </div>
-          <button type="button" className="btn btn-primary btn-auto" onClick={() => setFormModal({ contact: null })}>
+          <button
+            type="button"
+            className="btn btn-primary btn-auto"
+            onClick={() => setDialog({ type: 'form', contact: null })}
+          >
             <PlusIcon size={18} /> New contact
           </button>
         </div>
@@ -136,7 +154,13 @@ export default function ContactsPage() {
           <>
             <div className={`contact-grid${loading ? ' is-refreshing' : ''}`} aria-busy={loading}>
               {contacts.map((contact) => (
-                <ContactCard key={contact.id} contact={contact} onEdit={(selected) => setFormModal({ contact: selected })} />
+                <ContactCard
+                  key={contact.id}
+                  contact={contact}
+                  onOpen={(selected) => setDialog({ type: 'detail', contact: selected })}
+                  onEdit={(selected) => setDialog({ type: 'form', contact: selected })}
+                  onDelete={(selected) => setDialog({ type: 'delete', contact: selected })}
+                />
               ))}
             </div>
             <Pagination
@@ -173,7 +197,7 @@ export default function ContactsPage() {
                 <button
                   type="button"
                   className="btn btn-primary btn-auto empty-action"
-                  onClick={() => setFormModal({ contact: null })}
+                  onClick={() => setDialog({ type: 'form', contact: null })}
                 >
                   <PlusIcon size={18} /> New contact
                 </button>
@@ -183,13 +207,26 @@ export default function ContactsPage() {
         )}
       </main>
 
-      {formModal && (
+      {dialog?.type === 'form' && (
         <ContactFormModal
-          key={formModal.contact ? formModal.contact.id : 'new'}
-          contact={formModal.contact}
-          onClose={() => setFormModal(null)}
+          key={dialog.contact ? dialog.contact.id : 'new'}
+          contact={dialog.contact}
+          onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />
+      )}
+
+      {dialog?.type === 'detail' && (
+        <ContactDetailModal
+          contact={dialog.contact}
+          onClose={() => setDialog(null)}
+          onEdit={(selected) => setDialog({ type: 'form', contact: selected })}
+          onDelete={(selected) => setDialog({ type: 'delete', contact: selected })}
+        />
+      )}
+
+      {dialog?.type === 'delete' && (
+        <DeleteContactModal contact={dialog.contact} onClose={() => setDialog(null)} onDeleted={handleDeleted} />
       )}
 
       {toast && <Toast key={toast.id} message={toast.message} onDismiss={dismissToast} />}

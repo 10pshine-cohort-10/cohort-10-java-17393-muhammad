@@ -1,18 +1,9 @@
+import { avatarColor, fullName, initials } from '../utils/contacts.js';
 import { labelText } from '../utils/labels.js';
-import { EditIcon, MailIcon, PhoneIcon } from './icons.jsx';
+import { EditIcon, MailIcon, PhoneIcon, TrashIcon } from './icons.jsx';
 
-const AVATAR_COLORS = ['#4f46e5', '#0891b2', '#db2777', '#ea580c', '#16a34a', '#7c3aed', '#0d9488'];
-
-function initials(contact) {
-  return `${contact.firstName?.[0] || ''}${contact.lastName?.[0] || ''}`.toUpperCase();
-}
-
-function avatarColor(id) {
-  return AVATAR_COLORS[Math.abs(Number(id)) % AVATAR_COLORS.length];
-}
-
-export default function ContactCard({ contact, onEdit }) {
-  const fullName = `${contact.firstName} ${contact.lastName}`;
+export default function ContactCard({ contact, onOpen, onEdit, onDelete }) {
+  const name = fullName(contact);
   const email = contact.emails[0];
   const phone = contact.phones[0];
   const extra = Math.max(contact.emails.length - 1, 0) + Math.max(contact.phones.length - 1, 0);
@@ -24,8 +15,31 @@ export default function ContactCard({ contact, onEdit }) {
       </div>
 
       <div className="contact-main">
-        <h2 className="contact-name">{fullName}</h2>
-        {contact.title && <p className="contact-title">{contact.title}</p>}
+        <div className="contact-head">
+          <div className="contact-head-text">
+            <h2 className="contact-name">
+              {/* The whole card is clickable through this button's stretched ::after */}
+              <button type="button" className="contact-open" onClick={() => onOpen(contact)}>
+                {name}
+              </button>
+            </h2>
+            {contact.title && <p className="contact-title">{contact.title}</p>}
+          </div>
+
+          <div className="contact-actions">
+            <button type="button" className="icon-button" aria-label={`Edit ${name}`} onClick={() => onEdit(contact)}>
+              <EditIcon size={16} />
+            </button>
+            <button
+              type="button"
+              className="icon-button danger"
+              aria-label={`Delete ${name}`}
+              onClick={() => onDelete(contact)}
+            >
+              <TrashIcon size={16} />
+            </button>
+          </div>
+        </div>
 
         {(email || phone) && (
           <ul className="contact-details">
@@ -47,12 +61,6 @@ export default function ContactCard({ contact, onEdit }) {
         )}
 
         {extra > 0 && <p className="contact-more">+{extra} more</p>}
-      </div>
-
-      <div className="contact-actions">
-        <button type="button" className="icon-button" aria-label={`Edit ${fullName}`} onClick={() => onEdit(contact)}>
-          <EditIcon size={16} />
-        </button>
       </div>
     </article>
   );
