@@ -60,7 +60,7 @@ function validate({ firstName, lastName, title, emails, phones }) {
   emails.forEach((row) => {
     const value = row.value.trim();
     if (!value) {
-      return; // blank rows are ignored
+      return;
     }
     if (!EMAIL_PATTERN.test(value)) {
       emailRows[row.key] = 'Enter a valid email address.';
@@ -78,6 +78,7 @@ function validate({ firstName, lastName, title, emails, phones }) {
 
   const hasErrors =
     Object.keys(fields).length > 0 || Object.keys(emailRows).length > 0 || Object.keys(phoneRows).length > 0;
+
   return { fields, emailRows, phoneRows, hasErrors };
 }
 
@@ -114,8 +115,10 @@ function RowGroup({
               autoComplete="off"
               aria-label={`${singular} ${index + 1}`}
               aria-invalid={errors[row.key] ? 'true' : 'false'}
+              aria-describedby={errors[row.key] ? `contact-${singular.toLowerCase()}-error-${row.key}` : undefined}
               onChange={(event) => onChange(row.key, { value: event.target.value })}
             />
+
             <select
               className="row-select"
               value={row.label}
@@ -128,6 +131,7 @@ function RowGroup({
                 </option>
               ))}
             </select>
+
             <button
               type="button"
               className="icon-button danger"
@@ -137,11 +141,24 @@ function RowGroup({
               <TrashIcon size={16} />
             </button>
           </div>
-          {errors[row.key] && <p className="field-error">{errors[row.key]}</p>}
+
+          {errors[row.key] && (
+            <p
+              id={`contact-${singular.toLowerCase()}-error-${row.key}`}
+              className="field-error"
+            >
+              {errors[row.key]}
+            </p>
+          )}
         </div>
       ))}
 
-      <button type="button" className="btn btn-ghost btn-add" onClick={onAdd} disabled={rows.length >= MAX_ROWS}>
+      <button
+        type="button"
+        className="btn btn-ghost btn-add"
+        onClick={onAdd}
+        disabled={rows.length >= MAX_ROWS}
+      >
         <PlusIcon size={16} /> {addText}
       </button>
     </fieldset>
@@ -154,12 +171,19 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
   const [firstName, setFirstName] = useState(contact?.firstName ?? '');
   const [lastName, setLastName] = useState(contact?.lastName ?? '');
   const [title, setTitle] = useState(contact?.title ?? '');
+
   const [emails, setEmails] = useState(() =>
-    contact ? contact.emails.map((email) => newRow(email.address, email.label)) : [newRow('', 'WORK')]
+    contact
+      ? contact.emails.map((email) => newRow(email.address, email.label))
+      : [newRow('', 'WORK')]
   );
+
   const [phones, setPhones] = useState(() =>
-    contact ? contact.phones.map((phone) => newRow(phone.number, phone.label)) : [newRow('', 'PERSONAL')]
+    contact
+      ? contact.phones.map((phone) => newRow(phone.number, phone.label))
+      : [newRow('', 'PERSONAL')]
   );
+
   const [errors, setErrors] = useState({ fields: {}, emailRows: {}, phoneRows: {} });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -170,6 +194,7 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
 
     const result = validate({ firstName, lastName, title, emails, phones });
     setErrors(result);
+
     if (result.hasErrors) {
       return;
     }
@@ -187,12 +212,17 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
     };
 
     setSubmitting(true);
+
     try {
-      const saved = editing ? await updateContact(contact.id, payload) : await createContact(payload);
+      const saved = editing
+        ? await updateContact(contact.id, payload)
+        : await createContact(payload);
+
       onSaved(saved, editing ? 'updated' : 'created');
     } catch (err) {
       const fields = {};
       const other = [];
+
       Object.entries(err.fieldErrors || {}).forEach(([name, message]) => {
         if (TOP_LEVEL_FIELDS.includes(name)) {
           fields[name] = message;
@@ -200,14 +230,17 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
           other.push(message);
         }
       });
+
       setErrors({ fields, emailRows: {}, phoneRows: {} });
 
       let message = '';
+
       if (other.length > 0) {
         message = other.join(' ');
       } else if (Object.keys(fields).length === 0) {
         message = err.message;
       }
+
       setError(message);
       setSubmitting(false);
     }
@@ -240,6 +273,7 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
               autoComplete="off"
               data-autofocus="true"
             />
+
             <TextField
               label="Last name"
               name="lastName"
@@ -249,6 +283,7 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
               maxLength={MAX_TEXT}
               autoComplete="off"
             />
+
             <div className="span-2">
               <TextField
                 label="Title (optional)"
@@ -297,10 +332,20 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
         </div>
 
         <footer className="modal-footer">
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={submitting}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={onClose}
+            disabled={submitting}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary btn-auto" disabled={submitting}>
+
+          <button
+            type="submit"
+            className="btn btn-primary btn-auto"
+            disabled={submitting}
+          >
             {submitting && <span className="spinner" aria-hidden="true" />}
             {submitting ? 'Saving...' : editing ? 'Save changes' : 'Create contact'}
           </button>

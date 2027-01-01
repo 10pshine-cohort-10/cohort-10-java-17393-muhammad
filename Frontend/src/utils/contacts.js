@@ -11,3 +11,16 @@ export function initials(contact) {
 export function avatarColor(id) {
   return AVATAR_COLORS[Math.abs(Number(id)) % AVATAR_COLORS.length];
 }
+
+
+/**
+ * Builds a mailto: link. The parts of the address are percent-encoded separately and the @ stays
+ * literal, so characters such as # or ? in the local part cannot turn into a URL fragment or query.
+ */
+export function mailtoHref(address) {
+  const at = address.lastIndexOf('@');
+  if (at < 1) {
+    return `mailto:${encodeURIComponent(address)}`;
+  }
+  return `mailto:${encodeURIComponent(address.slice(0, at))}@${encodeURIComponent(address.slice(at + 1))}`;
+}

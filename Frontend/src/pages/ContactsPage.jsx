@@ -33,6 +33,11 @@ export default function ContactsPage() {
   const [toast, setToast] = useState(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
+  useEffect(() => {
+    // Every new search starts at the first page, even when an earlier search or page is restored later
+    setPagination({ search, page: 0 });
+  }, [search]);
+
   function setPage(nextPage) {
     setPagination({ search, page: nextPage });
   }
@@ -42,11 +47,13 @@ export default function ContactsPage() {
   }
 
   function handleSaved(saved, action) {
-    setDialog(null);
     showToast(`${fullName(saved)} was ${action}.`);
     if (action === 'created') {
-      // Show the whole list so the new contact is not hidden by an active search
+      // The new contact can land on any page of the sorted list, so clear the search and open its details
       setSearchText('');
+      setDialog({ type: 'detail', contact: saved });
+    } else {
+      setDialog(null);
     }
     setReloadKey((key) => key + 1);
   }

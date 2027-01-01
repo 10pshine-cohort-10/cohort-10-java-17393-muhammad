@@ -1,4 +1,4 @@
-import { avatarColor, fullName, initials } from '../utils/contacts.js';
+import { avatarColor, fullName, initials, mailtoHref } from '../utils/contacts.js';
 import { labelText } from '../utils/labels.js';
 import { EditIcon, MailIcon, PhoneIcon, TrashIcon } from './icons.jsx';
 import Modal from './Modal.jsx';
@@ -35,7 +35,7 @@ export default function ContactDetailModal({ contact, onClose, onEdit, onDelete 
               {contact.emails.map((email, index) => (
                 <li key={`${email.address}-${index}`}>
                   <MailIcon size={16} />
-                  <a href={`mailto:${email.address}`}>{email.address}</a>
+                  <a href={mailtoHref(email.address)}>{email.address}</a>
                   <span className="chip">{labelText(email.label)}</span>
                 </li>
               ))}
