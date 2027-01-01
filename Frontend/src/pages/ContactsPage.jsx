@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { listContacts } from '../api/contacts.js';
 import AppHeader from '../components/AppHeader.jsx';
 import ContactCard from '../components/ContactCard.jsx';
+import ContactFormModal from '../components/ContactFormModal.jsx';
 import ContactSkeleton from '../components/ContactSkeleton.jsx';
-import { SearchIcon, UsersIcon, XIcon } from '../components/icons.jsx';
+import { PlusIcon, SearchIcon, UsersIcon, XIcon } from '../components/icons.jsx';
 import Pagination from '../components/Pagination.jsx';
+import Toast from '../components/Toast.jsx';
 import useDebouncedValue from '../hooks/useDebouncedValue.js';
 
 const PAGE_SIZES = [10, 20, 50];
@@ -22,8 +24,23 @@ export default function ContactsPage() {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
+  // null when closed; { contact: null } for a new contact; { contact } for editing
+  const [formModal, setFormModal] = useState(null);
+  const [toast, setToast] = useState(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+
   function setPage(nextPage) {
     setPagination({ search, page: nextPage });
+  }
+
+  function handleSaved(saved, action) {
+    setFormModal(null);
+    setToast({ id: Date.now(), message: `${saved.firstName} ${saved.lastName} was ${action}.` });
+    if (action === 'created') {
+      // Show the whole list so the new contact is not hidden by an active search
+      setSearchText('');
+    }
+    setReloadKey((key) => key + 1);
   }
 
   useEffect(() => {
@@ -77,6 +94,9 @@ export default function ContactsPage() {
             <h1 className="page-title">Your contacts</h1>
             <p className="page-subtitle">{subtitle}</p>
           </div>
+          <button type="button" className="btn btn-primary btn-auto" onClick={() => setFormModal({ contact: null })}>
+            <PlusIcon size={18} /> New contact
+          </button>
         </div>
 
         <div className="toolbar">
@@ -116,7 +136,7 @@ export default function ContactsPage() {
           <>
             <div className={`contact-grid${loading ? ' is-refreshing' : ''}`} aria-busy={loading}>
               {contacts.map((contact) => (
-                <ContactCard key={contact.id} contact={contact} />
+                <ContactCard key={contact.id} contact={contact} onEdit={(selected) => setFormModal({ contact: selected })} />
               ))}
             </div>
             <Pagination
@@ -137,9 +157,7 @@ export default function ContactsPage() {
 
         {result && contacts.length === 0 && (
           <section className="empty-state">
-            <div className="empty-icon">
-              {searching ? <SearchIcon size={34} /> : <UsersIcon size={34} />}
-            </div>
+            <div className="empty-icon">{searching ? <SearchIcon size={34} /> : <UsersIcon size={34} />}</div>
             {searching ? (
               <>
                 <h2>No results for &ldquo;{search}&rdquo;</h2>
@@ -151,12 +169,30 @@ export default function ContactsPage() {
             ) : (
               <>
                 <h2>No contacts yet</h2>
-                <p>The contacts you add will show up here.</p>
+                <p>Add your first contact to get started.</p>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-auto empty-action"
+                  onClick={() => setFormModal({ contact: null })}
+                >
+                  <PlusIcon size={18} /> New contact
+                </button>
               </>
             )}
           </section>
         )}
       </main>
+
+      {formModal && (
+        <ContactFormModal
+          key={formModal.contact ? formModal.contact.id : 'new'}
+          contact={formModal.contact}
+          onClose={() => setFormModal(null)}
+          onSaved={handleSaved}
+        />
+      )}
+
+      {toast && <Toast key={toast.id} message={toast.message} onDismiss={dismissToast} />}
     </>
   );
 }

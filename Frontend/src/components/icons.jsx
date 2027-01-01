@@ -130,3 +130,9 @@ export const TrashIcon = (props) => (
     <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
   </Icon>
 );
+
+export const CheckIcon = (props) => (
+  <Icon {...props}>
+    <polyline points="20 6 9 17 4 12" />
+  </Icon>
+);

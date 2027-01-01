@@ -1,4 +1,5 @@
-import { MailIcon, PhoneIcon } from './icons.jsx';
+import { labelText } from '../utils/labels.js';
+import { EditIcon, MailIcon, PhoneIcon } from './icons.jsx';
 
 const AVATAR_COLORS = ['#4f46e5', '#0891b2', '#db2777', '#ea580c', '#16a34a', '#7c3aed', '#0d9488'];
 
@@ -10,11 +11,8 @@ function avatarColor(id) {
   return AVATAR_COLORS[Math.abs(Number(id)) % AVATAR_COLORS.length];
 }
 
-function labelText(label) {
-  return label.charAt(0) + label.slice(1).toLowerCase();
-}
-
-export default function ContactCard({ contact }) {
+export default function ContactCard({ contact, onEdit }) {
+  const fullName = `${contact.firstName} ${contact.lastName}`;
   const email = contact.emails[0];
   const phone = contact.phones[0];
   const extra = Math.max(contact.emails.length - 1, 0) + Math.max(contact.phones.length - 1, 0);
@@ -26,9 +24,7 @@ export default function ContactCard({ contact }) {
       </div>
 
       <div className="contact-main">
-        <h2 className="contact-name">
-          {contact.firstName} {contact.lastName}
-        </h2>
+        <h2 className="contact-name">{fullName}</h2>
         {contact.title && <p className="contact-title">{contact.title}</p>}
 
         {(email || phone) && (
@@ -51,6 +47,12 @@ export default function ContactCard({ contact }) {
         )}
 
         {extra > 0 && <p className="contact-more">+{extra} more</p>}
+      </div>
+
+      <div className="contact-actions">
+        <button type="button" className="icon-button" aria-label={`Edit ${fullName}`} onClick={() => onEdit(contact)}>
+          <EditIcon size={16} />
+        </button>
       </div>
     </article>
   );
