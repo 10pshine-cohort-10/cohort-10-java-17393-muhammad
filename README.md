@@ -84,9 +84,21 @@ The React app (built with Vite) lives in `Frontend/`. Start the backend first, b
 |---|---|---|
 | `/login` | Sign in with email or phone and password | Public |
 | `/register` | Create an account with an email, a phone number, or both | Public |
-| `/contacts` | Contacts (a placeholder until the contacts screen is added) | Signed-in users only |
+| `/contacts` | Your contacts: list, search, add, edit, delete and details | Signed-in users only |
 
 Any other URL redirects to `/contacts`. Signed-out users are sent to `/login` and returned to the page they asked for after signing in.
+
+### Contacts screen
+
+- **List:** contacts appear as cards sorted by last name, each showing the primary email and phone number with their labels, and "+N more" when there are others
+- **Search:** one search box that matches first name, last name or full name. It waits 300 ms after typing, and returns to the first page
+- **Pagination:** 10, 20 or 50 contacts per page, with a "Showing X-Y of N" summary
+- **New contact and edit:** a modal form with first name, last name and an optional title, plus any number (up to 10 each) of labeled email addresses (Work, Personal, Other) and phone numbers (Work, Home, Personal, Other). Blank rows are ignored. Validation mirrors the backend rules, and errors returned by the backend are shown as well
+- **Details:** clicking a card opens all of the contact's emails and phone numbers (as `mailto:` and `tel:` links) and the dates it was added and updated
+- **Delete:** asks for confirmation first and permanently removes the contact together with its emails and phone numbers
+- **States:** loading placeholders, an empty state for a new account, a "no results" state for searches, and an error message with a retry button
+- **Accessibility:** dialogs use the native `<dialog>` element (focus stays inside, Escape closes). The form dialog does not close when the backdrop is clicked, so typed data is not lost by accident. Cards can be opened and edited with the keyboard
+
 
 ### Session handling
 
