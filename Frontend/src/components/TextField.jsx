@@ -20,7 +20,7 @@ export default function TextField({ label, icon, error, hint, type = 'text', ...
         {icon && <span className="field-icon">{icon}</span>}
         <input
           id={id}
-          className={`field-input${isPassword ? ' has-toggle' : ''}`}
+          className={`field-input${isPassword ? ' has-toggle' : ''}${icon ? '' : ' no-icon'}`}
           type={isPassword && visible ? 'text' : type}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={describedBy}
